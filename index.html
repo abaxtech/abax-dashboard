@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control Cultivo - VPD Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #00d9ff;
+            --secondary: #ff006e;
+            --dark: #0a0e27;
+            --darker: #050814;
+            --gray: #2a2e4a;
+            --text: #e0e6ff;
+            --success: #00ff41;
+            --warning: #ffaa00;
+            --danger: #ff3333;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, var(--darker) 0%, var(--dark) 100%);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 32px;
+            color: var(--primary);
+            text-shadow: 0 0 20px rgba(0, 217, 255, 0.5);
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: var(--gray);
+            font-size: 14px;
+        }
+
+        .login-section {
+            background: rgba(42, 46, 74, 0.5);
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .login-section h2 {
+            color: var(--primary);
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 12px;
+            color: var(--gray);
+            text-transform: uppercase;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--primary);
+            border-radius: 6px;
+            color: var(--text);
+            font-family: 'Courier New', monospace;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            box-shadow: 0 0 10px rgba(0, 217, 255, 0.5);
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            font-size: 12px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: var(--darker);
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            color: white;
+            padding: 8px 16px;
+            font-size: 11px;
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 0 15px rgba(255, 0, 110, 0.6);
+        }
+
+        .btn-small {
+            padding: 5px 10px;
+            font-size: 10px;
+        }
+
+        .content {
+            display: none;
+        }
+
+        .content.active {
+            display: block;
+        }
+
+        .device-setup {
+            background: rgba(42, 46, 74, 0.5);
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .device-setup h2 {
+            color: var(--primary);
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+
+        .device-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .device-item {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--gray);
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .device-item:hover {
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(0, 217, 255, 0.3);
+        }
+
+        .device-item.selected {
+            border-color: var(--primary);
+            background: rgba(0, 217, 255, 0.1);
+        }
+
+        .device-name {
+            color: var(--primary);
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 12px;
+        }
+
+        .device-type {
+            color: var(--gray);
+            font-size: 11px;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(42, 46, 74, 0.5);
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--primary));
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .card-label {
+            font-size: 12px;
+            color: var(--gray);
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .card-value {
+            font-size: 36px;
+            color: var(--primary);
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .card-unit {
+            font-size: 14px;
+            color: var(--gray);
+        }
+
+        .vpd-status {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid var(--gray);
+            font-size: 12px;
+        }
+
+        .vpd-status.stable {
+            color: var(--success);
+        }
+
+        .vpd-status.high {
+            color: var(--danger);
+        }
+
+        .vpd-status.low {
+            color: var(--warning);
+        }
+
+        .switches-section {
+            background: rgba(42, 46, 74, 0.5);
+            border: 2px solid var(--secondary);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .switches-section h2 {
+            color: var(--secondary);
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+
+        .switches-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .switch-item {
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid var(--gray);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .switch-item:hover {
+            border-color: var(--secondary);
+            transform: translateY(-5px);
+        }
+
+        .switch-item.active {
+            background: rgba(255, 0, 110, 0.1);
+            border-color: var(--secondary);
+            box-shadow: 0 0 15px rgba(255, 0, 110, 0.3);
+        }
+
+        .switch-name {
+            color: var(--text);
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 12px;
+        }
+
+        .switch-status {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .switch-status.on {
+            color: var(--success);
+        }
+
+        .switch-status.off {
+            color: var(--danger);
+        }
+
+        .switch-toggle {
+            margin-top: 10px;
+        }
+
+        .presets-section {
+            background: rgba(42, 46, 74, 0.5);
+            border: 2px solid var(--warning);
+            border-radius: 12px;
+            padding: 25px;
+        }
+
+        .presets-section h2 {
+            color: var(--warning);
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+
+        .presets-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .preset-item {
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid var(--gray);
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .preset-item:hover {
+            border-color: var(--warning);
+        }
+
+        .preset-item.active {
+            background: rgba(255, 170, 0, 0.1);
+            border-color: var(--warning);
+        }
+
+        .preset-name {
+            color: var(--warning);
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 12px;
+        }
+
+        .preset-info {
+            color: var(--gray);
+            font-size: 10px;
+        }
+
+        .status-message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+            display: none;
+        }
+
+        .status-message.show {
+            display: block;
+        }
+
+        .status-message.success {
+            background: rgba(0, 255, 65, 0.1);
+            border: 1px solid var(--success);
+            color: var(--success);
+        }
+
+        .status-message.error {
+            background: rgba(255, 51, 51, 0.1);
+            border: 1px solid var(--danger);
+            color: var(--danger);
+        }
+
+        .setup-note {
+            color: var(--gray);
+            font-size: 12px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 24px;
+            }
+
+            .card-value {
+                font-size: 28px;
+            }
+
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+
+            .switches-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .presets-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚡ CONTROL CULTIVO</h1>
+            <p class="subtitle">Dashboard VPD - Control Inteligente</p>
+        </header>
+
+        <div id="statusMessage" class="status-message"></div>
+
+        <div id="loginSection" class="login-section">
+            <h2>Conectar Dispositivos</h2>
+            <div class="input-group">
+                <label>URL del Worker</label>
+                <input type="text" id="workerUrl" placeholder="https://paciente-oscuridad-3346.charlycondotti.workers.dev" />
+            </div>
+            <button class="btn btn-primary" onclick="connectWorker()">Conectar</button>
+        </div>
+
+        <div id="mainContent" class="content">
+            <div id="deviceSetup" class="device-setup" style="display: none;">
+                <h2>🔧 Configurar Dispositivos</h2>
+                <p class="setup-note">Selecciona qué dispositivo es cada elemento:</p>
+                
+                <div style="margin-bottom: 20px;">
+                    <label style="color: var(--text); margin-bottom: 10px; display: block;">Sensor Temperatura/Humedad</label>
+                    <div id="sensorList" class="device-list"></div>
+                </div>
+
+                <div style="margin-bottom: 20px;">
+                    <label style="color: var(--text); margin-bottom: 10px; display: block;">Switch Intracción</label>
+                    <div id="intraccionList" class="device-list"></div>
+                </div>
+
+                <div style="margin-bottom: 20px;">
+                    <label style="color: var(--text); margin-bottom: 10px; display: block;">Switch Extracción</label>
+                    <div id="extraccionList" class="device-list"></div>
+                </div>
+
+                <div style="margin-bottom: 20px;">
+                    <label style="color: var(--text); margin-bottom: 10px; display: block;">Switch Ventilación</label>
+                    <div id="ventilacionList" class="device-list"></div>
+                </div>
+
+                <div style="margin-bottom: 20px;">
+                    <label style="color: var(--text); margin-bottom: 10px; display: block;">Switch Humidificación</label>
+                    <div id="humidificacionList" class="device-list"></div>
+                </div>
+
+                <button class="btn btn-primary" onclick="saveDeviceConfig()">Guardar Configuración</button>
+            </div>
+
+            <div class="dashboard" id="dashboard" style="display: none;">
+                <div class="card">
+                    <div class="card-label">Temperatura</div>
+                    <div class="card-value" id="tempValue">--</div>
+                    <div class="card-unit">°C</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-label">Humedad</div>
+                    <div class="card-value" id="humValue">--</div>
+                    <div class="card-unit">%</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-label">VPD</div>
+                    <div class="card-value" id="vpdValue">--</div>
+                    <div class="card-unit">kPa</div>
+                    <div class="vpd-status" id="vpdStatus">--</div>
+                </div>
+            </div>
+
+            <div id="switchesSection" class="switches-section" style="display: none;">
+                <h2>🎚️ Control de Elementos</h2>
+                <div class="switches-grid" id="switchesGrid"></div>
+            </div>
+
+            <div id="presetsSection" class="presets-section" style="display: none;">
+                <h2>📋 Presets</h2>
+                <div class="presets-grid" id="presetsGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const state = {
+            workerUrl: localStorage.getItem('workerUrl') || '',
+            devices: [],
+            config: JSON.parse(localStorage.getItem('deviceConfig')) || {},
+            sensorData: { temp: null, hum: null },
+            switchStates: {},
+            presets: {
+                vegetacion: { vpd_min: 0.8, vpd_max: 1.2, name: 'Vegetación' },
+                floracion: { vpd_min: 1.2, vpd_max: 1.6, name: 'Floración' },
+                secado: { vpd_min: 1.0, vpd_max: 1.4, name: 'Secado' },
+            }
+        };
+
+        async function connectWorker() {
+            const url = document.getElementById('workerUrl').value.trim();
+            
+            if (!url) {
+                showStatus('Ingresa la URL del Worker', 'error');
+                return;
+            }
+
+            state.workerUrl = url;
+            localStorage.setItem('workerUrl', url);
+
+            try {
+                showStatus('Conectando...', 'success');
+                const response = await fetch(`${url}/api/health`);
+                const data = await response.json();
+
+                if (data.status === 'OK') {
+                    showStatus('✓ Conectado exitosamente', 'success');
+                    loadDevices();
+                } else {
+                    showStatus('Error: Worker no responde correctamente', 'error');
+                }
+            } catch (error) {
+                showStatus(`Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function loadDevices() {
+            try {
+                showStatus('Cargando dispositivos...', 'success');
+                const response = await fetch(`${state.workerUrl}/api/devices`);
+                const devices = await response.json();
+
+                if (Array.isArray(devices)) {
+                    state.devices = devices;
+                    displayDeviceSetup();
+                    document.getElementById('deviceSetup').style.display = 'block';
+                    document.getElementById('loginSection').style.display = 'none';
+                } else {
+                    showStatus('Error al cargar dispositivos', 'error');
+                }
+            } catch (error) {
+                showStatus(`Error: ${error.message}`, 'error');
+            }
+        }
+
+        function displayDeviceSetup() {
+            const sections = ['sensor', 'intraccion', 'extraccion', 'ventilacion', 'humidificacion'];
+            
+            sections.forEach(section => {
+                const container = document.getElementById(`${section}List`);
+                container.innerHTML = '';
+
+                state.devices.forEach(device => {
+                    const div = document.createElement('div');
+                    div.className = 'device-item';
+                    div.innerHTML = `
+                        <div class="device-name">${device.name}</div>
+                        <div class="device-type">${device.product_name || 'Dispositivo'}</div>
+                    `;
+                    div.onclick = () => selectDevice(section, device.id, div);
+                    container.appendChild(div);
+                });
+            });
+        }
+
+        function selectDevice(section, deviceId, element) {
+            const container = element.parentElement;
+            container.querySelectorAll('.device-item').forEach(el => el.classList.remove('selected'));
+            element.classList.add('selected');
+            state.config[section] = deviceId;
+        }
+
+        function saveDeviceConfig() {
+            if (!state.config.sensor || !state.config.intraccion || !state.config.extraccion || 
+                !state.config.ventilacion || !state.config.humidificacion) {
+                showStatus('Selecciona todos los dispositivos', 'error');
+                return;
+            }
+
+            localStorage.setItem('deviceConfig', JSON.stringify(state.config));
+            showStatus('✓ Configuración guardada', 'success');
+            
+            setTimeout(() => {
+                document.getElementById('deviceSetup').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'grid';
+                document.getElementById('switchesSection').style.display = 'block';
+                document.getElementById('presetsSection').style.display = 'block';
+                displaySwitches();
+                displayPresets();
+                startRealtimeUpdates();
+            }, 1000);
+        }
+
+        function displaySwitches() {
+            const grid = document.getElementById('switchesGrid');
+            const switches = [
+                { id: 'intraccion', name: 'Intracción', emoji: '🌬️' },
+                { id: 'extraccion', name: 'Extracción', emoji: '💨' },
+                { id: 'ventilacion', name: 'Ventilación', emoji: '🌪️' },
+                { id: 'humidificacion', name: 'Humidificación', emoji: '💧' }
+            ];
+
+            grid.innerHTML = '';
+            switches.forEach(sw => {
+                const div = document.createElement('div');
+                div.className = 'switch-item';
+                div.id = `switch-${sw.id}`;
+                div.innerHTML = `
+                    <div class="switch-name">${sw.emoji} ${sw.name}</div>
+                    <div class="switch-status off">OFF</div>
+                    <button class="btn btn-secondary btn-small switch-toggle" onclick="toggleSwitch('${sw.id}')">
+                        Activar
+                    </button>
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        function displayPresets() {
+            const grid = document.getElementById('presetsGrid');
+            grid.innerHTML = '';
+
+            Object.keys(state.presets).forEach(key => {
+                const preset = state.presets[key];
+                const div = document.createElement('div');
+                div.className = 'preset-item';
+                div.onclick = () => selectPreset(key);
+                div.innerHTML = `
+                    <div class="preset-name">${preset.name}</div>
+                    <div class="preset-info">
+                        ${preset.vpd_min}-${preset.vpd_max} kPa
+                    </div>
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        function selectPreset(presetKey) {
+            showStatus(`✓ Preset "${state.presets[presetKey].name}" activado`, 'success');
+        }
+
+        async function toggleSwitch(switchType) {
+            if (!state.config[switchType]) {
+                showStatus('Dispositivo no configurado', 'error');
+                return;
+            }
+
+            const deviceId = state.config[switchType];
+            const currentState = state.switchStates[switchType] || false;
+            const newState = !currentState;
+
+            try {
+                const response = await fetch(`${state.workerUrl}/api/control`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        deviceId: deviceId,
+                        code: 'switch',
+                        value: newState
+                    })
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    state.switchStates[switchType] = newState;
+                    updateSwitchDisplay(switchType);
+                    showStatus(`✓ ${switchType} ${newState ? 'ON' : 'OFF'}`, 'success');
+                }
+            } catch (error) {
+                showStatus(`Error: ${error.message}`, 'error');
+            }
+        }
+
+        function updateSwitchDisplay(switchType) {
+            const element = document.getElementById(`switch-${switchType}`);
+            if (element) {
+                const isOn = state.switchStates[switchType] || false;
+                element.classList.toggle('active', isOn);
+                element.querySelector('.switch-status').textContent = isOn ? 'ON' : 'OFF';
+                element.querySelector('.switch-status').className = `switch-status ${isOn ? 'on' : 'off'}`;
+                element.querySelector('.switch-toggle').textContent = isOn ? 'Apagar' : 'Encender';
+            }
+        }
+
+        function calculateVPD(temp, hum) {
+            const svp = 0.6108 * Math.exp((17.27 * temp) / (temp + 237.7));
+            const vpd = svp * (1 - (hum / 100));
+            return vpd.toFixed(2);
+        }
+
+        function getVPDStatus(vpd) {
+            if (vpd < 0.8) return { text: '⬇️ Bajo', class: 'low' };
+            if (vpd < 1.5) return { text: '✓ Óptimo', class: 'stable' };
+            return { text: '⬆️ Alto', class: 'high' };
+        }
+
+        async function updateSensorData() {
+            if (!state.config.sensor) return;
+
+            try {
+                const response = await fetch(`${state.workerUrl}/api/device-data?id=${state.config.sensor}`);
+                const data = await response.json();
+
+                if (data.status) {
+                    const status = data.status || [];
+                    const tempStatus = status.find(s => s.code === 'temp_current');
+                    const humStatus = status.find(s => s.code === 'humidity_value');
+
+                    if (tempStatus) state.sensorData.temp = tempStatus.value;
+                    if (humStatus) state.sensorData.hum = humStatus.value;
+
+                    updateDashboard();
+                }
+            } catch (error) {
+                console.error('Error fetching sensor data:', error);
+            }
+        }
+
+        function updateDashboard() {
+            const temp = state.sensorData.temp || '--';
+            const hum = state.sensorData.hum || '--';
+
+            document.getElementById('tempValue').textContent = temp;
+            document.getElementById('humValue').textContent = hum;
+
+            if (temp !== '--' && hum !== '--') {
+                const vpd = calculateVPD(parseFloat(temp), parseFloat(hum));
+                const vpdStatus = getVPDStatus(parseFloat(vpd));
+                document.getElementById('vpdValue').textContent = vpd;
+                document.getElementById('vpdStatus').textContent = vpdStatus.text;
+                document.getElementById('vpdStatus').className = `vpd-status ${vpdStatus.class}`;
+            }
+        }
+
+        function startRealtimeUpdates() {
+            updateSensorData();
+            setInterval(updateSensorData, 5000);
+        }
+
+        function showStatus(message, type) {
+            const element = document.getElementById('statusMessage');
+            element.textContent = message;
+            element.className = `status-message show ${type}`;
+            setTimeout(() => element.classList.remove('show'), 4000);
+        }
+
+        window.addEventListener('load', () => {
+            if (state.workerUrl) {
+                document.getElementById('workerUrl').value = state.workerUrl;
+                connectWorker();
+            }
+        });
+    </script>
+</body>
+</html>
